@@ -146,6 +146,7 @@ Routes:
 - `GET /api/failures[?taskType=<type>]` — failure-reason buckets with shares
 
 Verify with `curl -s localhost:PORT/api/rankings | jq`.
+
 ## MCP server
 
 `@shortlist/core` exposes the decision API over MCP (stdio) so Claude, Codex

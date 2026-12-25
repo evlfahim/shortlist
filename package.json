@@ -10,7 +10,7 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "tsc --noEmit -p tsconfig.json && npm run lint --workspaces --if-present",
+    "lint": "npm run typecheck --workspaces --if-present",
     "typecheck": "tsc --noEmit -p tsconfig.base.json",
     "cli": "npm run cli --workspace @shortlist/core --",
     "dashboard": "tsx packages/ui/src/dashboard-main.ts",
