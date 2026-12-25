@@ -12,3 +12,4 @@ export function smokeCheck(): SmokeCheck {
 export * from './schema.js';
 export * from './store.js';
 export * from './rank.js';
+export * from './rules.js';
