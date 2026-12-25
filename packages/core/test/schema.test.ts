@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { validateRunEvent, parseRunEvent, TASK_TYPES, FAILURE_REASONS } from '../src/schema.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const fixtures = JSON.parse(readFileSync(join(here, 'fixtures', 'events.json'), 'utf8')) as unknown[];
+const fixtures = JSON.parse(readFileSync(join(here, 'fixtures', 'events.json'), 'utf8')) as Record<string, unknown>[];
 
 describe('run-event schema', () => {
   it('validates all 20 fixture events', () => {

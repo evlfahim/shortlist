@@ -35,7 +35,7 @@ Three packages: packages/core (pure TS ranking, store, rules, decision API — n
 ## Steps
 - [x] 1. Scaffold the monorepo: npm workspaces with packages/core, packages/ui, packages/vscode, strict tsconfig, vitest, tsx, and a smoke test asserting core imports no DOM — verify with `npm test`
 - [x] 2. Define the run-event schema (taskType, provider, model, tokensIn/Out, costUsd, latencyMs, status, failureReason, ts) with a validator and 20 fixture events — verify with `npm test -- schema`
-- [ ] 3. Implement the append-only JSONL store: atomic append, tail-read, archive rotation, and a corrupt-line quarantine — verify with a round-trip and a truncated-last-line test
+- [x] 3. Implement the append-only JSONL store: atomic append, tail-read, archive rotation, and a corrupt-line quarantine — verify with a round-trip and a truncated-last-line test
 - [ ] 4. Implement the ranking engine: Wilson lower bound on success rate, EWMA latency and cost-per-unit, shrinkage toward a global prior — verify against golden fixtures with hand-computed scores
 - [ ] 5. Add cold-start priors and confidence gating so vendor claims are weak pseudo-counts and rankings under the evidence threshold are marked provisional — verify with a threshold test
 - [ ] 6. Implement failure-reason routing rules as pure functions (context_overflow, rate_limit, tool_error, timeout, refusal) — verify each rule with its own test case
