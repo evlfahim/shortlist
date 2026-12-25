@@ -107,3 +107,96 @@ export function rankModels(
   raw.sort((a, b) => b.score - a.score);
   return raw;
 }
+
+export interface VendorClaim {
+  provider: string;
+  model: string;
+  taskType?: TaskType;
+  successRate: number; // claimed success rate 0..1
+  latencyMs?: number;
+  costPer1kTokens?: number;
+}
+
+export const DEFAULT_CLAIM_N = 2; // weak pseudo-count for vendor claims
+export const DEFAULT_EVIDENCE_THRESHOLD = 10;
+
+export interface RankedRow extends ModelStats {
+  evidence: number; // real (non-prior) runs
+  confidence: 'provisional' | 'confirmed';
+  provisional: boolean;
+}
+
+export function applyClaims(
+  events: RunEvent[],
+  claims: VendorClaim[],
+  taskType: TaskType,
+  claimN = DEFAULT_CLAIM_N
+): { events: RunEvent[]; claimCounts: Map<string, number> } {
+  // Claims are represented as synthetic pseudo-events so they flow through the same math.
+  const synthetic: RunEvent[] = [];
+  const claimCounts = new Map<string, number>();
+  for (const c of claims) {
+    if (c.taskType && c.taskType !== taskType) continue;
+    const key = `${c.provider}::${c.model}`;
+    const successes = Math.round(c.successRate * claimN);
+    for (let i = 0; i < claimN; i++) {
+      synthetic.push({
+        taskType,
+        provider: c.provider,
+        model: c.model,
+        tokensIn: 1000,
+        tokensOut: 1000,
+        costUsd: (c.costPer1kTokens ?? 0) / 2,
+        latencyMs: c.latencyMs ?? 0,
+        status: i < successes ? 'ok' : 'error',
+        failureReason: i < successes ? null : 'other',
+        ts: '1970-01-01T00:00:00.000Z'
+      });
+    }
+    claimCounts.set(key, (claimCounts.get(key) ?? 0) + claimN);
+  }
+  return { events: [...events, ...synthetic], claimCounts };
+}
+
+export function rankModelsWithConfidence(
+  events: RunEvent[],
+  taskType: TaskType,
+  weights: RankWeights = DEFAULT_WEIGHTS,
+  opts: {
+    alpha?: number;
+    priorN?: number;
+    z?: number;
+    claims?: VendorClaim[];
+    claimN?: number;
+    evidenceThreshold?: number;
+  } = {}
+): RankedRow[] {
+  const threshold = opts.evidenceThreshold ?? DEFAULT_EVIDENCE_THRESHOLD;
+  const claims = opts.claims ?? [];
+  const claimN = opts.claimN ?? DEFAULT_CLAIM_N;
+
+  // Real evidence counts per model (before claims)
+  const realCounts = new Map<string, number>();
+  for (const e of events) {
+    if (e.taskType !== taskType) continue;
+    const key = `${e.provider}::${e.model}`;
+    realCounts.set(key, (realCounts.get(key) ?? 0) + 1);
+  }
+
+  const { events: merged } = applyClaims(events, claims, taskType, claimN);
+  const ranked = rankModels(merged, taskType, weights, opts);
+
+  return ranked.map((r) => {
+    const key = `${r.provider}::${r.model}`;
+    const evidence = realCounts.get(key) ?? 0;
+    const provisional = evidence < threshold;
+    return {
+      ...r,
+      n: evidence,
+      successes: r.successes,
+      evidence,
+      confidence: provisional ? 'provisional' : 'confirmed',
+      provisional
+    };
+  });
+}
