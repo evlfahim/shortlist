@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "tsc --noEmit -p tsconfig.base.json && npm run lint --workspaces --if-present",
-    "typecheck": "tsc --noEmit -p tsconfig.base.json"
+    "typecheck": "tsc --noEmit -p tsconfig.base.json",
+    "cli": "npm run cli --workspace @shortlist/core --"
   },
   "devDependencies": {
     "tsx": "^4.19.2",

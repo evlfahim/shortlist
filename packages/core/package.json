@@ -9,6 +9,10 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "cli": "tsx src/cli-main.ts"
+  },
+  "bin": {
+    "shortlist": "./src/cli-main.ts"
   }
 }

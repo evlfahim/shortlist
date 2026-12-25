@@ -15,3 +15,4 @@ export * from './rank.js';
 export * from './rules.js';
 export * from './decision.js';
 export * from './switch.js';
+export * from './cli.js';

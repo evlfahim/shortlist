@@ -1,0 +1,74 @@
+# Shortlist
+
+A local-first model router that ranks providers and models per task type using
+only your own logged runs — cost, latency, success, and failure reason — and
+ends in a one-click switch in the status bar.
+
+## Packages
+
+- `packages/core` — pure TypeScript ranking engine, JSONL store, routing rules,
+  decision API, switch store, and the CLI. Zero DOM, zero VS Code imports.
+- `packages/ui` — status-bar web component + dashboard (talks to core only).
+- `packages/vscode` — thin VS Code extension wrapper over the unchanged core.
+
+## Quick start
+
+```sh
+npm install
+npm test          # full suite (vitest)
+npm run typecheck # tsc --noEmit across the repo
+```
+
+### CLI
+
+```sh
+npm run cli -- log refactor openai/gpt-4o --cost 0.0993 --latency-ms 1191 --tokens-in 2852 --tokens-out 667
+npm run cli -- rank refactor --json
+npm run cli -- explain refactor
+npm run cli -- pick refactor --max-cost 0.15 --max-latency-ms 5000
+npm run cli -- switch refactor anthropic/claude-sonnet-4   # one-click override
+npm run cli -- switch --sticky local/llama-3.1-70b
+npm run cli -- switch --autopilot off
+npm run cli -- report
+```
+
+Subcommands: `log | rank | explain | pick | switch | report`. Every command
+accepts `--json` (structured payload on stdout, pipes cleanly into `jq`) and
+`--log FILE` / `--state FILE` to override the defaults
+(`.shortlist/runs.jsonl` and `.shortlist/state.json`).
+
+## Data format
+
+Append-only JSONL; one event per line, git-diffable, no database:
+
+```json
+{"taskType":"refactor","provider":"openai","model":"gpt-4o","tokensIn":2852,"tokensOut":667,"costUsd":0.0993,"latencyMs":1191,"status":"ok","failureReason":null,"ts":"2026-12-01T00:00:00.000Z"}
+```
+
+Task types: `refactor, bugfix, tests, docs, chat, codegen`.
+Failure reasons: `context_overflow, rate_limit, tool_error, timeout, refusal, other`.
+
+## Ranking math
+
+Per task type, each provider/model pair is scored as:
+
+```
+score = wilsonLower(success) * w.success
+      - (ewmaLatency / maxLatency) * w.latency
+      - (costPer1kTokens / maxCost) * w.cost
+```
+
+- Wilson lower bound on the success rate (95% confidence), shrunk toward the
+  global success rate with a cold-start prior (default 5 pseudo-runs).
+- EWMA latency (alpha 0.3) over the model's runs in time order.
+- Cost per 1k tokens, normalized against the worst model in the task.
+- Vendor claims enter as weak pseudo-counts (default 2) and are outvoted after
+  ~10 real runs; rows under the evidence threshold (10) are marked
+  `provisional` and the router defers to your manual picker.
+
+## Wrapping the core as a plugin
+
+`@shortlist/core` exposes `runCli`, `createDecisionApi` (rank/pick/explain),
+`createSwitchStore`, and `JsonlStore` — no DOM, no I/O beyond the injected
+paths. The status-bar component, dashboard, MCP server, and VS Code extension
+are all thin wrappers over that API.
