@@ -1,14 +1,86 @@
 {
   "name": "@shortlist/vscode",
+  "displayName": "Shortlist",
+  "description": "Local-first model router: ranks providers/models per task type on your own logged runs, with a one-click switch in the status bar.",
   "version": "0.1.0",
-  "type": "module",
   "private": true,
-  "main": "./src/extension.ts",
+  "type": "module",
+  "publisher": "shortlist",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./dist/extension.js",
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "shortlist.showDashboard",
+        "title": "Show Dashboard",
+        "category": "Shortlist"
+      },
+      {
+        "command": "shortlist.switch",
+        "title": "Switch Model (ranked shortlist)",
+        "category": "Shortlist"
+      },
+      {
+        "command": "shortlist.clearSwitch",
+        "title": "Clear Model Override",
+        "category": "Shortlist"
+      },
+      {
+        "command": "shortlist.toggleAutoPilot",
+        "title": "Toggle Auto-Pilot",
+        "category": "Shortlist"
+      },
+      {
+        "command": "shortlist.explain",
+        "title": "Explain Ranking",
+        "category": "Shortlist"
+      },
+      {
+        "command": "shortlist.rank",
+        "title": "Rank Models",
+        "category": "Shortlist"
+      },
+      {
+        "command": "shortlist.pick",
+        "title": "Pick Model",
+        "category": "Shortlist"
+      },
+      {
+        "command": "shortlist.report",
+        "title": "Report",
+        "category": "Shortlist"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "shortlist.showDashboard" },
+        { "command": "shortlist.switch" },
+        { "command": "shortlist.clearSwitch" },
+        { "command": "shortlist.toggleAutoPilot" },
+        { "command": "shortlist.explain" },
+        { "command": "shortlist.rank" },
+        { "command": "shortlist.pick" },
+        { "command": "shortlist.report" }
+      ]
+    }
+  },
   "scripts": {
+    "build": "node esbuild.mjs",
+    "package": "npm run build && vsce package --no-dependencies -o ../../release/shortlist-vscode.vsix",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@shortlist/core": "*"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.90.0"
   }
 }
