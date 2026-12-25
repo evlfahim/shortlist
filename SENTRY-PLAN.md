@@ -44,7 +44,7 @@ Three packages: packages/core (pure TS ranking, store, rules, decision API — n
 - [x] 9. Build the CLI (log | rank | explain | pick | switch | report) with subcommand parsing and a --json flag — verify with `npm run cli -- rank refactor --json`
 - [x] 10. Build the status-bar component as a framework-free web component that renders the ranked shortlist and switches on click using only the core API — verify with a DOM test
 - [x] 11. Add the node:http dashboard exposing /api/rankings, /api/trends and /api/failures plus a static page — verify with `curl -s localhost:PORT/api/rankings | jq`
-- [ ] 12. Add the MCP server exposing rank, pick, explain and log_run — verify with an MCP smoke test that calls pick and asserts a model id comes back
+- [x] 12. Add the MCP server exposing rank, pick, explain and log_run — verify with an MCP smoke test that calls pick and asserts a model id comes back
 - [ ] 13. Add the replay simulator that re-scores history under alternative weighting profiles and reports counterfactual savings — verify against a fixture corpus with a known expected delta
 - [ ] 14. Package the VS Code extension wrapper over the unchanged core (status bar item, webview dashboard, palette commands) — verify `npm run package:vscode` emits a .vsix
 - [ ] 15. Write the README (quick start, data format, ranking math, dashboard and MCP usage, how to wrap the core as a plugin), then run the full suite, delete scratch files and confirm no doc is truncated — verify with `npm test && npm run lint`
