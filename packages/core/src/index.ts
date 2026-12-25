@@ -17,3 +17,4 @@ export * from './decision.js';
 export * from './switch.js';
 export * from './cli.js';
 export * from './mcp.js';
+export * from './replay.js';

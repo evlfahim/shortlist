@@ -4,6 +4,7 @@ import { TASK_TYPES, type RunEvent, type TaskType } from './schema.js';
 import { JsonlStore } from './store.js';
 import { createDecisionApi, type Budget } from './decision.js';
 import { createSwitchStore } from './switch.js';
+import { replay, type ReplayProfile } from './replay.js';
 
 /**
  * Shortlist CLI: log | rank | explain | pick | switch | report.
@@ -28,6 +29,8 @@ Usage:
   shortlist switch --clear <taskType> [--state FILE] [--json]
   shortlist switch [--state FILE] [--json]          (show current state)
   shortlist report [--log FILE] [--state FILE] [--json]
+  shortlist replay [--profile NAME] [--weights success=1,latency=0.3,cost=0.3]
+                   [--log FILE] [--json]
 
 Task types: ${TASK_TYPES.join(', ')}
 Failure reasons: context_overflow, rate_limit, tool_error, timeout, refusal, other
@@ -172,6 +175,80 @@ function requireTaskType(v: string | undefined, cmd: string): TaskType {
 }
 
 // ---------------------------------------------------------------- commands
+
+/** Parse `success=1,latency=0.3,cost=0.3` into RankWeights. */
+function parseWeightsSpec(spec: string): { success: number; latency: number; cost: number } {
+  const out = { success: NaN, latency: NaN, cost: NaN };
+  for (const part of spec.split(',')) {
+    const eq = part.indexOf('=');
+    if (eq === -1) throw new Error(`weights spec part "${part}" must be "key=value"`);
+    const key = part.slice(0, eq).trim();
+    const val = Number(part.slice(eq + 1).trim());
+    if (!Number.isFinite(val)) throw new Error(`weights value for "${key}" is not a number`);
+    if (key === 'success') out.success = val;
+    else if (key === 'latency') out.latency = val;
+    else if (key === 'cost') out.cost = val;
+    else throw new Error(`unknown weight key "${key}" (expected success, latency, cost)`);
+  }
+  if (!Number.isFinite(out.success) || !Number.isFinite(out.latency) || !Number.isFinite(out.cost)) {
+    throw new Error(`weights spec must set success, latency and cost, got "${spec}"`);
+  }
+  return out;
+}
+
+const REPLAY_PROFILES: Record<string, { success: number; latency: number; cost: number }> = {
+  balanced: { success: 1.0, latency: 0.3, cost: 0.3 },
+  cost_first: { success: 0.6, latency: 0.1, cost: 1.0 },
+  latency_first: { success: 0.6, latency: 1.0, cost: 0.1 },
+  quality_first: { success: 1.0, latency: 0.05, cost: 0.05 }
+};
+
+function cmdReplay(io: CliIo, flags: Map<string, string | true>): CliCommandResult {
+  const logPath = flagString(flags, 'log') ?? DEFAULT_LOG;
+  const events = loadEvents(io, logPath);
+
+  const profileName = flagString(flags, 'profile') ?? 'cost_first';
+  const weights =
+    flagString(flags, 'weights') !== undefined
+      ? parseWeightsSpec(flagString(flags, 'weights')!)
+      : REPLAY_PROFILES[profileName];
+  if (weights === undefined) {
+    throw new Error(
+      `unknown profile "${profileName}" (expected ${Object.keys(REPLAY_PROFILES).join(', ')})`
+    );
+  }
+
+  const profile: ReplayProfile = { name: profileName, weights };
+  const result = replay(events, profile, TASK_TYPES);
+
+  const data = {
+    profile: result.profile,
+    baselineWeights: result.baselineWeights,
+    totalRuns: result.totalRuns,
+    costSavingUsd: result.costSavingUsd,
+    latencySavingMs: result.latencySavingMs,
+    winnerChangeRate: result.winnerChangeRate,
+    taskTypes: result.taskTypes
+  };
+
+  io.stdout.push(
+    `replay "${profile.name}" (success=${weights.success}, latency=${weights.latency}, ` +
+      `cost=${weights.cost}) vs baseline over ${result.totalRuns} run(s):`
+  );
+  for (const d of result.taskTypes) {
+    io.stdout.push(
+      `  ${d.taskType.padEnd(10)} ${String(d.runs).padStart(3)} run(s)  ` +
+        `${d.baselineWinner} → ${d.candidateWinner}${d.winnerChanged ? '' : ' (unchanged)'}  ` +
+        `saves ${fmtMoney(d.costSavingUsd)}/run, ${Math.round(d.latencySavingMs)}ms`
+    );
+  }
+  io.stdout.push(
+    `  counterfactual saving: ${fmtMoney(result.costSavingUsd)} total, ` +
+      `${Math.round(result.latencySavingMs)}ms total, ` +
+      `winners changed on ${(result.winnerChangeRate * 100).toFixed(0)}% of task types`
+  );
+  return { ok: true, exitCode: 0, data };
+}
 
 function cmdLog(io: CliIo, flags: Map<string, string | true>): CliCommandResult {
   const taskType = requireTaskType(flagString(flags, 'taskType'), 'log');
@@ -485,6 +562,14 @@ export function runCli(argv: string[], opts: CliOptions = {}): CliResult {
       case 'report': {
         const { flags } = parseArgs(rest, COMMON_SPECS);
         return finish(cmdReport(io, flags), flags, io);
+      }
+      case 'replay': {
+        const { flags } = parseArgs(rest, [
+          ...COMMON_SPECS,
+          { name: 'profile', takesValue: true },
+          { name: 'weights', takesValue: true }
+        ]);
+        return finish(cmdReplay(io, flags), flags, io);
       }
       default: {
         const message = `unknown command "${command}"\n\n${CLI_USAGE}`;

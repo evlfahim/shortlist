@@ -30,9 +30,11 @@ npm run cli -- switch refactor anthropic/claude-sonnet-4   # one-click override
 npm run cli -- switch --sticky local/llama-3.1-70b
 npm run cli -- switch --autopilot off
 npm run cli -- report
+npm run cli -- replay --profile cost_first          # counterfactual savings
+npm run cli -- replay --weights success=1,latency=0.05,cost=0.05 --json
 ```
 
-Subcommands: `log | rank | explain | pick | switch | report`. Every command
+Subcommands: `log | rank | explain | pick | switch | report | replay`. Every command
 accepts `--json` (structured payload on stdout, pipes cleanly into `jq`) and
 `--log FILE` / `--state FILE` to override the defaults
 (`.shortlist/runs.jsonl` and `.shortlist/state.json`).
@@ -65,6 +67,25 @@ score = wilsonLower(success) * w.success
 - Vendor claims enter as weak pseudo-counts (default 2) and are outvoted after
   ~10 real runs; rows under the evidence threshold (10) are marked
   `provisional` and the router defers to your manual picker.
+
+## Replay simulator
+
+`replay(events, profile, taskTypes)` re-scores the whole history under an
+alternative weighting profile and reports the counterfactual saving before you
+adopt it: for each task type it compares the baseline winner with the winner
+under the candidate weights, and the counterfactual cost/latency is the mean
+per-run cost/latency of each winner's actual historical runs. Savings are
+`baseline − candidate` (positive = the candidate profile is cheaper/faster),
+plus a `winnerChangeRate` showing how many task types would switch models.
+Built-in profiles: `balanced`, `cost_first`, `latency_first`, `quality_first`,
+or any custom `--weights success=…,latency=…,cost=…` spec. `replayProfiles()`
+replays several candidates at once and sorts them by cost saving.
+
+```ts
+import { replay, TASK_TYPES } from '@shortlist/core';
+const res = replay(events, { name: 'cost_first', weights: { success: 0.6, latency: 0.1, cost: 1.0 } }, TASK_TYPES);
+console.log(res.costSavingUsd, res.latencySavingMs, res.winnerChangeRate);
+```
 
 ## Wrapping the core as a plugin
 
