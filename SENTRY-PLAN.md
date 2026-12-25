@@ -41,7 +41,7 @@ Three packages: packages/core (pure TS ranking, store, rules, decision API — n
 - [x] 6. Implement failure-reason routing rules as pure functions (context_overflow, rate_limit, tool_error, timeout, refusal) — verify each rule with its own test case
 - [x] 7. Implement the decision API: rank(taskType), pick(taskType, budget), explain(taskType) returning scored rows with evidence counts — verify with an integration test over the fixture corpus
 - [x] 8. Implement the switch store: per-task override, sticky default, auto-pilot mode, and persistence to a small state file — verify by writing and reading back an override
-- [ ] 9. Build the CLI (log | rank | explain | pick | switch | report) with subcommand parsing and a --json flag — verify with `npm run cli -- rank refactor --json`
+- [x] 9. Build the CLI (log | rank | explain | pick | switch | report) with subcommand parsing and a --json flag — verify with `npm run cli -- rank refactor --json`
 - [ ] 10. Build the status-bar component as a framework-free web component that renders the ranked shortlist and switches on click using only the core API — verify with a DOM test
 - [ ] 11. Add the node:http dashboard exposing /api/rankings, /api/trends and /api/failures plus a static page — verify with `curl -s localhost:PORT/api/rankings | jq`
 - [ ] 12. Add the MCP server exposing rank, pick, explain and log_run — verify with an MCP smoke test that calls pick and asserts a model id comes back
