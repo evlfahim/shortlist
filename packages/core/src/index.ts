@@ -8,3 +8,5 @@ export interface SmokeCheck {
 export function smokeCheck(): SmokeCheck {
   return { ok: true, version: CORE_VERSION };
 }
+
+export * from './schema.js';
