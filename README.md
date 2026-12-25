@@ -72,3 +72,30 @@ score = wilsonLower(success) * w.success
 `createSwitchStore`, and `JsonlStore` — no DOM, no I/O beyond the injected
 paths. The status-bar component, dashboard, MCP server, and VS Code extension
 are all thin wrappers over that API.
+
+## Status-bar component
+
+`@shortlist/ui` ships `<shortlist-status-bar>`, a framework-free web component
+that renders the ranked shortlist for a task type and switches on click, using
+only the core API:
+
+```ts
+import { createDecisionApi, createSwitchStore } from '@shortlist/core';
+import { defineShortlistStatusBar } from '@shortlist/ui';
+
+defineShortlistStatusBar(); // registers <shortlist-status-bar>
+const el = document.createElement('shortlist-status-bar');
+el.configure({
+  api: createDecisionApi(runs),
+  switchStore: createSwitchStore('.shortlist/state.json'),
+  taskType: 'refactor',
+  budget: { maxCostPerRun: 0.05 } // optional
+});
+document.body.appendChild(el);
+el.addEventListener('shortlist-switch', (e) => console.log(e.detail));
+```
+
+Each entry shows its evidence count and confidence; provisional rows are
+dashed. Clicking an entry persists a per-task override through the core
+`SwitchStore` and fires a bubbling `shortlist-switch` event with
+`{ taskType, modelId, provider, model, alreadyActive }`.
