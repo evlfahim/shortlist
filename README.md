@@ -1,22 +1,66 @@
 # Shortlist
 
-A local-first model router that ranks providers and models per task type using
-only your own logged runs — cost, latency, success, and failure reason — and
-ends in a one-click switch in the status bar.
+**A local-first model router that ranks providers and models per task type using only your own logged runs — cost, latency, success, and failure reason — and ends in a one-click switch in the status bar.**
+
+No database, no vendor claims, no black box: every run you log is an append-only
+JSONL line, every ranking prints its evidence count, and below the evidence
+threshold the router says *provisional* and defers to you.
+
+## Why Shortlist instead of the alternatives
+
+| Tool | What it does well | What Shortlist adds |
+| --- | --- | --- |
+| **bench-studio** | Transparent cost ledger and local archive | Ranks routes on *your measured evidence* instead of a curated 37-route catalog nobody has benchmarked on your work |
+| **localrouter** | Loads models on demand on your GPU box | Routes by what actually happened on your last 200 runs, not by capability claims |
+| **CodexRouter** | Unifies providers, OAuth and quota | The model menu is no longer a human choice — Shortlist tells you which entry to pick and why |
+| **Albatross** | Transparent multi-model routing in a TUI | Transparency of config is not transparency of results; Shortlist scores models on outcomes |
+| **Misceo** | Cheap-first routing and static quality gates | Learns the gates from your failure reasons and shows the evidence counts behind them |
+| **torafirma-skill-router** | Solves context flooding for skills | Solves the same problem for model choice: one ranked shortlist instead of every vendor claim |
+
+## Features
+
+- **Append-only JSONL run log** — every call records task type, provider, model,
+  tokens, cost, latency, status and failure reason; inspectable, git-diffable,
+  no database to migrate.
+- **Evidence ranking per task type** — Wilson lower bound on success rate blended
+  with EWMA latency and cost-per-unit, so a model must earn its rank on your runs.
+- **Cold-start priors** — vendor claims enter as weak pseudo-counts and are
+  outvoted after ~10 runs; every score prints its evidence count and confidence.
+- **Failure-reason routing rules as pure functions** — `context_overflow` →
+  bigger-context model, `rate_limit` → fallback chain, `tool_error` →
+  tool-capable model, `timeout` → faster/cheaper model.
+- **Budget-aware `pick(taskType, {maxCostPerRun, maxLatencyMs})`** — returns the
+  best model that fits *plus the runner-up*, never a single opaque answer.
+- **`explain(taskType)`** — prints the full scored table with sample sizes, so
+  the ranking is never a black box.
+- **One-click switch** — a framework-free status-bar web component plus a
+  `shortlist switch` CLI, with sticky override and auto-pilot modes.
+- **Confidence gating** — below the evidence threshold the router says
+  *provisional* and defers to your manual picker instead of guessing.
+- **Replay simulator** — re-score the whole history under new weighting profiles
+  and report the counterfactual cost/latency saving before you adopt them.
+- **MCP server** — `rank` / `pick` / `explain` / `log_run`, so Claude, Codex and
+  Cursor route themselves through the same evidence.
+- **Local dashboard** on `node:http` — per-task leaderboards, cost and latency
+  trends, failure-reason breakdown; no framework, no paid service.
+- **Strict core/UI split** — `@shortlist/core` has zero DOM and zero VS Code
+  imports, so CLI, dashboard, status bar and extension are all thin wrappers.
 
 ## Packages
 
 - `packages/core` — pure TypeScript ranking engine, JSONL store, routing rules,
-  decision API, switch store, and the CLI. Zero DOM, zero VS Code imports.
-- `packages/ui` — status-bar web component + dashboard (talks to core only).
+  decision API, switch store, replay simulator, MCP server, and the CLI.
+  Zero DOM, zero VS Code imports.
+- `packages/ui` — `<shortlist-status-bar>` web component + `node:http` dashboard
+  (talks to core only).
 - `packages/vscode` — thin VS Code extension wrapper over the unchanged core.
 
-## Quick start
+## Install and run
+
+Requires Node 22+. Zero runtime dependencies in the core.
 
 ```sh
 npm install
-npm test          # full suite (vitest)
-npm run typecheck # tsc --noEmit across the repo
 ```
 
 ### CLI
@@ -34,10 +78,79 @@ npm run cli -- replay --profile cost_first          # counterfactual savings
 npm run cli -- replay --weights success=1,latency=0.05,cost=0.05 --json
 ```
 
-Subcommands: `log | rank | explain | pick | switch | report | replay`. Every command
-accepts `--json` (structured payload on stdout, pipes cleanly into `jq`) and
-`--log FILE` / `--state FILE` to override the defaults
+Subcommands: `log | rank | explain | pick | switch | report | replay`. Every
+command accepts `--json` (structured payload on stdout, pipes cleanly into
+`jq`) and `--log FILE` / `--state FILE` to override the defaults
 (`.shortlist/runs.jsonl` and `.shortlist/state.json`).
+
+### Dashboard
+
+```bash
+npm run dashboard            # serves http://127.0.0.1:4173
+npm run dashboard -- --port 8080 --log path/to/runs.jsonl
+```
+
+Routes: `GET /` (static page with per-task leaderboards, cost/latency trends and
+a failure-reason breakdown), `GET /api/rankings[?taskType=<type>]`,
+`GET /api/trends[?taskType=<type>]`, `GET /api/failures[?taskType=<type>]`.
+Verify with `curl -s localhost:PORT/api/rankings | jq`.
+
+### MCP server
+
+```bash
+npm run mcp                                   # reads .shortlist/runs.jsonl
+npm run mcp -- --log path/to/runs.jsonl
+```
+
+Tools: `rank(taskType)`, `pick(taskType, {maxCostPerRun?, maxLatencyMs?})`,
+`explain(taskType)`, and
+`log_run(taskType, provider, model, tokensIn, tokensOut, costUsd, latencyMs, status, failureReason?, ts?)`.
+
+Example client config:
+
+```json
+{
+  "mcpServers": {
+    "shortlist": {
+      "command": "npx",
+      "args": ["tsx", "packages/core/src/mcp-main.ts", "--log", ".shortlist/runs.jsonl"]
+    }
+  }
+}
+```
+
+Programmatic use: `createShortlistMcpServer({ store })` returns an `McpServer`
+you can connect to any transport (see `packages/core/test/mcp.test.ts`).
+
+### VS Code extension
+
+```bash
+npm run package:vscode        # esbuild bundle + vsce package → release/shortlist-vscode.vsix
+code --install-extension release/shortlist-vscode.vsix
+```
+
+The extension is a thin adapter over the unchanged core: a status-bar item
+bound to the effective model (override → sticky default → router pick, with a
+`(provisional)` marker below the evidence threshold), a webview dashboard, and
+command-palette commands (`Shortlist: Show Dashboard`,
+`Switch Model (ranked shortlist)`, `Clear Model Override`, `Toggle Auto-Pilot`,
+`Explain Ranking`, `Rank Models`, `Pick Model`, `Report`). It also watches
+`.shortlist/runs.jsonl` and refreshes the status bar whenever the log changes.
+
+## Tests
+
+```sh
+npm test          # full vitest suite (116 tests across 13 files)
+npm run lint      # tsc --noEmit across all three workspaces
+```
+
+Coverage includes the run-event schema and validator, the JSONL store
+(round-trip, truncated-last-line, corrupt-line quarantine), golden-fixture
+ranking math, cold-start confidence gating, every failure-reason routing rule,
+the decision API over a fixture corpus, the switch store, the CLI, the
+status-bar component (happy-dom), the dashboard HTTP API, the MCP server, the
+replay simulator, and a no-DOM assertion that the core imports neither DOM nor
+VS Code.
 
 ## Data format
 
@@ -87,13 +200,6 @@ const res = replay(events, { name: 'cost_first', weights: { success: 0.6, latenc
 console.log(res.costSavingUsd, res.latencySavingMs, res.winnerChangeRate);
 ```
 
-## Wrapping the core as a plugin
-
-`@shortlist/core` exposes `runCli`, `createDecisionApi` (rank/pick/explain),
-`createSwitchStore`, and `JsonlStore` — no DOM, no I/O beyond the injected
-paths. The status-bar component, dashboard, MCP server, and VS Code extension
-are all thin wrappers over that API.
-
 ## Status-bar component
 
 `@shortlist/ui` ships `<shortlist-status-bar>`, a framework-free web component
@@ -121,95 +227,26 @@ dashed. Clicking an entry persists a per-task override through the core
 `SwitchStore` and fires a bubbling `shortlist-switch` event with
 `{ taskType, modelId, provider, model, alreadyActive }`.
 
-## Dashboard
+## Becoming a plugin
 
-`@shortlist/ui` ships a `node:http` dashboard — no framework, no paid service:
+`@shortlist/core` exposes `runCli`, `createDecisionApi` (rank/pick/explain),
+`createSwitchStore`, `JsonlStore`, and `replay` — no DOM, no I/O beyond the
+injected paths. The status-bar component, dashboard, MCP server, and VS Code
+extension are all thin wrappers over that API, and the same pattern works for
+any host:
 
-```bash
-npm run dashboard            # serves http://127.0.0.1:4173
-npm run dashboard -- --port 8080 --log path/to/runs.jsonl
-```
+- **VS Code** — `packages/vscode` binds a `StatusBarItem` to
+  `ShortlistService.statusLabel()`, hosts the dashboard in a webview, and shells
+  to the CLI for palette commands. Its logic lives in `ShortlistService`
+  (`packages/vscode/src/shortlist.ts`), which has no `vscode` imports and is
+  unit-tested in plain node.
+- **Neovim / TUI** — call `createDecisionApi` + `createSwitchStore` from any
+  runtime and render `rank()`/`pick()` however you like; the core never touches
+  the DOM.
+- **MCP host** — `createShortlistMcpServer({ store })` plugs into any MCP
+  client (Claude, Codex, Cursor).
+- **Web page** — `defineShortlistStatusBar()` + `createDashboardServer()` give
+  you a status bar and dashboard with zero framework.
 
-```ts
-import { createDashboardServer } from '@shortlist/ui';
-const srv = createDashboardServer(runs, { port: 0 }); // 0 = free port
-const { url } = await srv.listen();
-```
-
-Routes:
-
-- `GET /` — static page with per-task leaderboards, cost/latency trends and a
-  failure-reason breakdown (task-type tabs, no build step)
-- `GET /api/rankings[?taskType=<type>]` — scored rows per task type (all types
-  without the query param)
-- `GET /api/trends[?taskType=<type>]` — daily runs, cost, avg latency, success rate
-- `GET /api/failures[?taskType=<type>]` — failure-reason buckets with shares
-
-Verify with `curl -s localhost:PORT/api/rankings | jq`.
-
-## MCP server
-
-`@shortlist/core` exposes the decision API over MCP (stdio) so Claude, Codex
-and Cursor can route themselves through the same evidence:
-
-```bash
-npm run mcp                                   # reads .shortlist/runs.jsonl
-npm run mcp -- --log path/to/runs.jsonl
-```
-
-Tools:
-
-- `rank(taskType)` — scored, sorted rows with evidence counts and confidence
-- `pick(taskType, {maxCostPerRun?, maxLatencyMs?})` — best model that fits the
-  budget plus the runner-up and a human-readable reason
-- `explain(taskType)` — full scored table with sample sizes and active weights
-- `log_run(taskType, provider, model, tokensIn, tokensOut, costUsd, latencyMs,
-  status, failureReason?, ts?)` — append one run to the JSONL log
-
-Example client config:
-
-```json
-{
-  "mcpServers": {
-    "shortlist": {
-      "command": "npx",
-      "args": ["tsx", "packages/core/src/mcp-main.ts", "--log", ".shortlist/runs.jsonl"]
-    }
-  }
-}
-```
-
-Programmatic use: `createShortlistMcpServer({ store })` returns an
-`McpServer` you can connect to any transport (see
-`packages/core/test/mcp.test.ts` for an in-memory smoke test).
-
-## VS Code extension
-
-`packages/vscode` is a thin adapter over the unchanged core — it adds no
-ranking logic. It provides:
-
-- a **status-bar item** bound to `ShortlistService.statusLabel()` showing the
-  effective model for the current task type (override → sticky default →
-  router pick), with a `(provisional)` marker below the evidence threshold;
-  clicking it opens the dashboard webview
-- a **webview dashboard** rendering the ranked table (score, Wilson lower
-  bound, EWMA latency, $/1k tokens, evidence count, confidence) for the
-  configured task type
-- **command-palette commands**: `Shortlist: Show Dashboard`,
-  `Switch Model (ranked shortlist)` (quick-pick over the ranked rows),
-  `Clear Model Override`, `Toggle Auto-Pilot`, `Explain Ranking`,
-  `Rank Models`, `Pick Model`, `Report` — the last four shell out to the core
-  CLI via `runCli()`
-- a file-system watcher on `.shortlist/runs.jsonl` that refreshes the status
-  bar whenever the log changes on disk
-
-The extension logic lives in `ShortlistService` (`packages/vscode/src/shortlist.ts`),
-which has no `vscode` imports and is unit-tested in plain node — the same
-pattern any other wrapper (Neovim, TUI) can follow.
-
-Package it into a `.vsix` (emitted to `release/`, which is git-ignored):
-
-```bash
-npm run package:vscode        # esbuild bundle + vsce package
-code --install-extension release/shortlist-vscode.vsix
-```
+The rule for every wrapper: add no ranking logic. If a wrapper needs behavior
+the core lacks, it belongs in the core.
