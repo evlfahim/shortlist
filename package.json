@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "lint": "tsc --noEmit -p tsconfig.json && npm run lint --workspaces --if-present",
     "typecheck": "tsc --noEmit -p tsconfig.base.json",
-    "cli": "npm run cli --workspace @shortlist/core --"
+    "cli": "npm run cli --workspace @shortlist/core --",
+    "dashboard": "tsx packages/ui/src/dashboard-main.ts"
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",

@@ -99,3 +99,29 @@ Each entry shows its evidence count and confidence; provisional rows are
 dashed. Clicking an entry persists a per-task override through the core
 `SwitchStore` and fires a bubbling `shortlist-switch` event with
 `{ taskType, modelId, provider, model, alreadyActive }`.
+
+## Dashboard
+
+`@shortlist/ui` ships a `node:http` dashboard — no framework, no paid service:
+
+```bash
+npm run dashboard            # serves http://127.0.0.1:4173
+npm run dashboard -- --port 8080 --log path/to/runs.jsonl
+```
+
+```ts
+import { createDashboardServer } from '@shortlist/ui';
+const srv = createDashboardServer(runs, { port: 0 }); // 0 = free port
+const { url } = await srv.listen();
+```
+
+Routes:
+
+- `GET /` — static page with per-task leaderboards, cost/latency trends and a
+  failure-reason breakdown (task-type tabs, no build step)
+- `GET /api/rankings[?taskType=<type>]` — scored rows per task type (all types
+  without the query param)
+- `GET /api/trends[?taskType=<type>]` — daily runs, cost, avg latency, success rate
+- `GET /api/failures[?taskType=<type>]` — failure-reason buckets with shares
+
+Verify with `curl -s localhost:PORT/api/rankings | jq`.

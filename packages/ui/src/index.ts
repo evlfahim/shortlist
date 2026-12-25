@@ -5,3 +5,4 @@ export function uiReady(): { ok: boolean; version: string } {
 }
 
 export * from './status-bar.js';
+export * from './dashboard.js';
