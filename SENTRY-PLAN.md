@@ -40,7 +40,7 @@ Three packages: packages/core (pure TS ranking, store, rules, decision API — n
 - [x] 5. Add cold-start priors and confidence gating so vendor claims are weak pseudo-counts and rankings under the evidence threshold are marked provisional — verify with a threshold test
 - [x] 6. Implement failure-reason routing rules as pure functions (context_overflow, rate_limit, tool_error, timeout, refusal) — verify each rule with its own test case
 - [x] 7. Implement the decision API: rank(taskType), pick(taskType, budget), explain(taskType) returning scored rows with evidence counts — verify with an integration test over the fixture corpus
-- [ ] 8. Implement the switch store: per-task override, sticky default, auto-pilot mode, and persistence to a small state file — verify by writing and reading back an override
+- [x] 8. Implement the switch store: per-task override, sticky default, auto-pilot mode, and persistence to a small state file — verify by writing and reading back an override
 - [ ] 9. Build the CLI (log | rank | explain | pick | switch | report) with subcommand parsing and a --json flag — verify with `npm run cli -- rank refactor --json`
 - [ ] 10. Build the status-bar component as a framework-free web component that renders the ranked shortlist and switches on click using only the core API — verify with a DOM test
 - [ ] 11. Add the node:http dashboard exposing /api/rankings, /api/trends and /api/failures plus a static page — verify with `curl -s localhost:PORT/api/rankings | jq`
