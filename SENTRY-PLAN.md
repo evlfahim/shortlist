@@ -33,7 +33,7 @@ TypeScript + Node 22 (ESM), zero runtime dependencies in the core: append-only J
 Three packages: packages/core (pure TS ranking, store, rules, decision API — no DOM, no VS Code imports), packages/ui (status-bar web component + dashboard, talks to core only through rank/pick/explain/switch), packages/vscode (thin adapter: StatusBarItem bound to pick(), a webview hosting the same dashboard, and a command palette that shells to the CLI). The extension adds no logic, so the same core can be wrapped as a Neovim plugin, a TUI, or an MCP server without touching it.
 
 ## Steps
-- [ ] 1. Scaffold the monorepo: npm workspaces with packages/core, packages/ui, packages/vscode, strict tsconfig, vitest, tsx, and a smoke test asserting core imports no DOM — verify with `npm test`
+- [x] 1. Scaffold the monorepo: npm workspaces with packages/core, packages/ui, packages/vscode, strict tsconfig, vitest, tsx, and a smoke test asserting core imports no DOM — verify with `npm test`
 - [ ] 2. Define the run-event schema (taskType, provider, model, tokensIn/Out, costUsd, latencyMs, status, failureReason, ts) with a validator and 20 fixture events — verify with `npm test -- schema`
 - [ ] 3. Implement the append-only JSONL store: atomic append, tail-read, archive rotation, and a corrupt-line quarantine — verify with a round-trip and a truncated-last-line test
 - [ ] 4. Implement the ranking engine: Wilson lower bound on success rate, EWMA latency and cost-per-unit, shrinkage toward a global prior — verify against golden fixtures with hand-computed scores

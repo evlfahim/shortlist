@@ -1,0 +1,10 @@
+export const CORE_VERSION = '0.1.0';
+
+export interface SmokeCheck {
+  ok: boolean;
+  version: string;
+}
+
+export function smokeCheck(): SmokeCheck {
+  return { ok: true, version: CORE_VERSION };
+}

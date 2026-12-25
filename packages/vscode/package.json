@@ -1,0 +1,14 @@
+{
+  "name": "@shortlist/vscode",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "main": "./src/extension.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@shortlist/core": "*"
+  }
+}
