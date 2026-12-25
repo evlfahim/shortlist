@@ -125,3 +125,38 @@ Routes:
 - `GET /api/failures[?taskType=<type>]` — failure-reason buckets with shares
 
 Verify with `curl -s localhost:PORT/api/rankings | jq`.
+## MCP server
+
+`@shortlist/core` exposes the decision API over MCP (stdio) so Claude, Codex
+and Cursor can route themselves through the same evidence:
+
+```bash
+npm run mcp                                   # reads .shortlist/runs.jsonl
+npm run mcp -- --log path/to/runs.jsonl
+```
+
+Tools:
+
+- `rank(taskType)` — scored, sorted rows with evidence counts and confidence
+- `pick(taskType, {maxCostPerRun?, maxLatencyMs?})` — best model that fits the
+  budget plus the runner-up and a human-readable reason
+- `explain(taskType)` — full scored table with sample sizes and active weights
+- `log_run(taskType, provider, model, tokensIn, tokensOut, costUsd, latencyMs,
+  status, failureReason?, ts?)` — append one run to the JSONL log
+
+Example client config:
+
+```json
+{
+  "mcpServers": {
+    "shortlist": {
+      "command": "npx",
+      "args": ["tsx", "packages/core/src/mcp-main.ts", "--log", ".shortlist/runs.jsonl"]
+    }
+  }
+}
+```
+
+Programmatic use: `createShortlistMcpServer({ store })` returns an
+`McpServer` you can connect to any transport (see
+`packages/core/test/mcp.test.ts` for an in-memory smoke test).

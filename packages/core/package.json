@@ -10,9 +10,14 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "cli": "tsx src/cli-main.ts"
+    "cli": "tsx src/cli-main.ts",
+    "mcp": "tsx src/mcp-main.ts"
   },
   "bin": {
     "shortlist": "./src/cli-main.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
   }
 }
