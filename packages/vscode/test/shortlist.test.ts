@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ShortlistService, resolvePaths } from '../src/shortlist.js';
@@ -23,6 +23,7 @@ describe('ShortlistService (pure wrapper over the core)', () => {
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'shortlist-vscode-'));
+    mkdirSync(join(dir, '.shortlist'), { recursive: true });
   });
 
   afterEach(() => {
@@ -36,7 +37,7 @@ describe('ShortlistService (pure wrapper over the core)', () => {
   });
 
   it('ranks and picks from the persisted run log', () => {
-    const log = join(dir, 'runs.jsonl');
+    const log = join(dir, '.shortlist', 'runs.jsonl');
     writeFileSync(
       log,
       [

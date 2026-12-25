@@ -181,3 +181,34 @@ Example client config:
 Programmatic use: `createShortlistMcpServer({ store })` returns an
 `McpServer` you can connect to any transport (see
 `packages/core/test/mcp.test.ts` for an in-memory smoke test).
+
+## VS Code extension
+
+`packages/vscode` is a thin adapter over the unchanged core — it adds no
+ranking logic. It provides:
+
+- a **status-bar item** bound to `ShortlistService.statusLabel()` showing the
+  effective model for the current task type (override → sticky default →
+  router pick), with a `(provisional)` marker below the evidence threshold;
+  clicking it opens the dashboard webview
+- a **webview dashboard** rendering the ranked table (score, Wilson lower
+  bound, EWMA latency, $/1k tokens, evidence count, confidence) for the
+  configured task type
+- **command-palette commands**: `Shortlist: Show Dashboard`,
+  `Switch Model (ranked shortlist)` (quick-pick over the ranked rows),
+  `Clear Model Override`, `Toggle Auto-Pilot`, `Explain Ranking`,
+  `Rank Models`, `Pick Model`, `Report` — the last four shell out to the core
+  CLI via `runCli()`
+- a file-system watcher on `.shortlist/runs.jsonl` that refreshes the status
+  bar whenever the log changes on disk
+
+The extension logic lives in `ShortlistService` (`packages/vscode/src/shortlist.ts`),
+which has no `vscode` imports and is unit-tested in plain node — the same
+pattern any other wrapper (Neovim, TUI) can follow.
+
+Package it into a `.vsix` (emitted to `release/`, which is git-ignored):
+
+```bash
+npm run package:vscode        # esbuild bundle + vsce package
+code --install-extension release/shortlist-vscode.vsix
+```

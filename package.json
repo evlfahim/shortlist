@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.base.json",
     "cli": "npm run cli --workspace @shortlist/core --",
     "dashboard": "tsx packages/ui/src/dashboard-main.ts",
-    "mcp": "npm run mcp --workspace @shortlist/core --"
+    "mcp": "npm run mcp --workspace @shortlist/core --",
+    "package:vscode": "npm run package --workspace shortlist-vscode"
   },
   "devDependencies": {
     "@types/vscode": "^1.150.0",

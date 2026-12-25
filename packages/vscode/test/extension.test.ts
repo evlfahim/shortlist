@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { dashboardHtml } from '../src/extension.js';
 import { ShortlistService } from '../src/shortlist.js';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RunEvent } from '@shortlist/core';
@@ -50,7 +50,8 @@ describe('dashboardHtml (webview content)', () => {
   it('renders the ranked table with evidence and confidence', () => {
     const dir = mkdtempSync(join(tmpdir(), 'shortlist-html-'));
     try {
-      const log = join(dir, 'runs.jsonl');
+      mkdirSync(join(dir, '.shortlist'), { recursive: true });
+      const log = join(dir, '.shortlist', 'runs.jsonl');
       writeFileSync(
         log,
         [

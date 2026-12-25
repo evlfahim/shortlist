@@ -1,5 +1,5 @@
 {
-  "name": "@shortlist/vscode",
+  "name": "shortlist-vscode",
   "displayName": "Shortlist",
   "description": "Local-first model router: ranks providers/models per task type on your own logged runs, with a one-click switch in the status bar.",
   "version": "0.1.0",
@@ -73,7 +73,7 @@
   },
   "scripts": {
     "build": "node esbuild.mjs",
-    "package": "npm run build && vsce package --no-dependencies -o ../../release/shortlist-vscode.vsix",
+    "package": "npm run build && mkdir -p ../../release && vsce package --no-dependencies -o ../../release/shortlist-vscode.vsix",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
